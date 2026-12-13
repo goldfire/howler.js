@@ -905,9 +905,10 @@
           // Some browsers will throw an error if this is called without user interaction.
           try {
             var play = node.play();
+            var hasPlayPromise = play && typeof Promise !== 'undefined' && (play instanceof Promise || typeof play.then === 'function');
 
             // Support older browsers that don't support promises, and thus don't have this issue.
-            if (play && typeof Promise !== 'undefined' && (play instanceof Promise || typeof play.then === 'function')) {
+            if (hasPlayPromise) {
               // Implements a lock to prevent DOMException: The play() request was interrupted by a call to pause().
               self._playLock = true;
 
@@ -944,9 +945,12 @@
             node.playbackRate = sound._rate;
 
             // If the node is still paused, then we can assume there was a playback issue.
+            // When play() returned a promise, its rejection handler above already emits playerror.
             if (node.paused) {
-              self._emit('playerror', sound._id, 'Playback was unable to start. This is most commonly an issue ' +
-                'on mobile devices and Chrome where playback was not within a user interaction.');
+              if (!hasPlayPromise) {
+                self._emit('playerror', sound._id, 'Playback was unable to start. This is most commonly an issue ' +
+                  'on mobile devices and Chrome where playback was not within a user interaction.');
+              }
               return;
             }
 
