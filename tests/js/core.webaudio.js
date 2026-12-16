@@ -98,6 +98,12 @@ var tests = [
   },
 
   function(fn) {
+    label.innerHTML = 'FADE WITH UNCHANGED VOLUME';
+    sound1.once('fade', fn, id);
+    sound1.fade(1, 1, 100, id);
+  },
+
+  function(fn) {
     sound1.mute(true, id);
 
     label.innerHTML = 'MUTE';
