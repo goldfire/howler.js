@@ -404,7 +404,7 @@ Get/set the global volume for all sounds, relative to their own volume.
 Stop all sounds and reset their seek position to the beginning.
 
 #### codecs(ext)
-Check supported audio codecs. Returns `true` if the codec is supported in the current browser.
+Check browser-reported support for an audio format. Returns `true` if the browser reports support for the format. This does not guarantee that a particular file can be decoded (see [Format Recommendations](#format-recommendations)).
 * **ext**: `String` File extension. One of: "mp3", "mpeg", "opus", "ogg", "oga", "wav", "aac", "caf", "m4a", "m4b", "mp4", "weba", "webm", "dolby", "flac".
 
 #### unload()
@@ -550,7 +550,9 @@ Howler.js provides audio support for the new [Facebook Instant Games](https://de
 ### Format Recommendations
 Howler.js supports a wide array of audio codecs that have varying browser support ("mp3", "opus", "ogg", "wav", "aac", "m4a", "m4b", "mp4", "webm", ...), but if you want full browser coverage you still need to use at least two of them. If your goal is to have the best balance of small filesize and high quality, based on extensive production testing, your best bet is to default to `webm` and fallback to `mp3`. `webm` has nearly full browser coverage with a great combination of compression and quality. You'll need the `mp3` fallback for Internet Explorer.
 
-It is important to remember that howler.js selects the first compatible sound from your array of sources. So if you want `webm` to be used before `mp3`, you need to put the sources in that order.
+Playback depends on the browser supporting both the file container and the codec used to encode its audio. For example, `.m4a` files can contain AAC or ALAC audio, so support for one `.m4a` file does not imply support for every `.m4a` file. `Howler.codecs('m4a')` checks browser-reported format support; it does not inspect the encoding of a specific file. Likewise, the `format` option identifies a source's format when its extension cannot be detected; it does not convert the audio. Test your encoded files in the browsers you support, and use `onloaderror` to handle load or decoding failures.
+
+It is important to remember that howler.js selects the first compatible sound from your array of sources. So if you want `webm` to be used before `mp3`, you need to put the sources in that order. This selection does not retry later sources if the selected file fails to decode.
 
 If you want your `webm` files to be seekable in Firefox, be sure to encode them with the cues element. One way to do this is by using the `dash` flag in [ffmpeg](https://www.ffmpeg.org/):
 
