@@ -269,7 +269,7 @@ The load error codes are [defined in the spec](http://dev.w3.org/html5/spec-auth
 * **3** - An error of some description occurred while decoding the media resource, after the resource was established to be usable.
 * **4** - The media resource indicated by the src attribute or assigned media provider object was not suitable.
 #### onplayerror `Function`
-Fires when the sound is unable to play. The first parameter is the ID of the sound and the second is the error message/code.
+Fires when the sound is unable to play. The first parameter is the ID of the sound and the second is the error message/code. If HTML5 Audio `play()` rejects, the third parameter is the original rejection reason (for example, a `DOMException` named `AbortError`).
 #### onplay `Function`
 Fires when the sound begins playing. The first parameter is the ID of the sound.
 #### onend `Function`
