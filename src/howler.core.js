@@ -1974,11 +1974,15 @@
       // Restart this timer if on a Web Audio loop.
       if (self._webAudio && loop) {
         self._emit('play', sound._id);
-        sound._seek = sound._start || 0;
+        // Audio keeps looping while background tabs throttle timers. Account
+        // for elapsed playback so late callbacks don't shift subsequent loops.
+        var duration = sound._stop - sound._start;
+        var elapsed = Math.max(0, self.seek(sound._id) - sound._stop);
+        sound._seek = sound._start + (duration > 0 ? elapsed % duration : 0);
         sound._rateSeek = 0;
         sound._playStart = Howler.ctx.currentTime;
 
-        var timeout = ((sound._stop - sound._start) * 1000) / Math.abs(sound._rate);
+        var timeout = ((sound._stop - sound._seek) * 1000) / Math.abs(sound._rate);
         self._endTimers[sound._id] = setTimeout(self._ended.bind(self, sound), timeout);
       }
 
