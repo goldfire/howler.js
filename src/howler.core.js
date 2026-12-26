@@ -1125,7 +1125,13 @@
                 self._cleanBuffer(sound._node);
               }
             } else if (!isNaN(sound._node.duration) || sound._node.duration === Infinity) {
-              sound._node.currentTime = sound._start || 0;
+              // Seeking an ended element can restart playback on Tizen TVs.
+              // play() will apply the reset seek position on the next start.
+              var isTizen = (typeof window !== 'undefined' && window.tizen) ||
+                /Tizen|SamsungTV/i.test(Howler._navigator && Howler._navigator.userAgent);
+              if (!sound._node.ended || !isTizen) {
+                sound._node.currentTime = sound._start || 0;
+              }
               sound._node.pause();
 
               // If this is a live stream, stop download once the audio is stopped.
@@ -1682,7 +1688,7 @@
             var rateSeek = sound._rateSeek ? sound._rateSeek - sound._seek : 0;
             return sound._seek + (rateSeek + realTime * Math.abs(sound._rate));
           } else {
-            return sound._node.currentTime;
+            return sound._ended && sound._node.ended ? sound._seek : sound._node.currentTime;
           }
         }
       }
