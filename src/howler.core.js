@@ -907,7 +907,8 @@
             var play = node.play();
 
             // Support older browsers that don't support promises, and thus don't have this issue.
-            if (play && typeof Promise !== 'undefined' && (play instanceof Promise || typeof play.then === 'function')) {
+            var hasPromise = play && typeof Promise !== 'undefined' && (play instanceof Promise || typeof play.then === 'function');
+            if (hasPromise) {
               // Implements a lock to prevent DOMException: The play() request was interrupted by a call to pause().
               self._playLock = true;
 
@@ -925,10 +926,10 @@
                     self._loadQueue();
                   }
                 })
-                .catch(function() {
+                .catch(function(err) {
                   self._playLock = false;
                   self._emit('playerror', sound._id, 'Playback was unable to start. This is most commonly an issue ' +
-                    'on mobile devices and Chrome where playback was not within a user interaction.');
+                    'on mobile devices and Chrome where playback was not within a user interaction.', err);
 
                   // Reset the ended and paused values.
                   sound._ended = true;
@@ -945,8 +946,10 @@
 
             // If the node is still paused, then we can assume there was a playback issue.
             if (node.paused) {
-              self._emit('playerror', sound._id, 'Playback was unable to start. This is most commonly an issue ' +
-                'on mobile devices and Chrome where playback was not within a user interaction.');
+              if (!hasPromise) {
+                self._emit('playerror', sound._id, 'Playback was unable to start. This is most commonly an issue ' +
+                  'on mobile devices and Chrome where playback was not within a user interaction.');
+              }
               return;
             }
 
@@ -1888,10 +1891,11 @@
      * Emit all events of a specific type and pass the sound id.
      * @param  {String} event Event name.
      * @param  {Number} id    Sound ID.
-     * @param  {Number} msg   Message to go with event.
+     * @param  {*}      msg   Message to go with event.
+     * @param  {*}      err   Optional HTML5 play rejection.
      * @return {Howl}
      */
-    _emit: function(event, id, msg) {
+    _emit: function(event, id, msg, err) {
       var self = this;
       var events = self['_on' + event];
 
@@ -1900,7 +1904,11 @@
         // Only fire the listener if the correct ID is used.
         if (!events[i].id || events[i].id === id || event === 'load') {
           setTimeout(function(fn) {
-            fn.call(this, id, msg);
+            if (typeof err !== 'undefined') {
+              fn.call(this, id, msg, err);
+            } else {
+              fn.call(this, id, msg);
+            }
           }.bind(self, events[i].fn), 0);
 
           // If this event was setup with `once`, remove it.
