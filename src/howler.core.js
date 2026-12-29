@@ -684,7 +684,7 @@
           }
 
           // Extract the file extension from the URL or base64 data URI.
-          ext = /^data:audio\/([^;,]+);/i.exec(str);
+          ext = /^data:audio\/([^;,]+);/i.exec(str) || /^data:video\/(mp4);/i.exec(str);
           if (!ext) {
             ext = /\.([^.]+)$/.exec(str.split('?', 1)[0]);
           }
