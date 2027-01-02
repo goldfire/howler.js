@@ -1764,6 +1764,7 @@
           sounds[i]._node.removeEventListener('error', sounds[i]._errorFn, false);
           sounds[i]._node.removeEventListener(Howler._canPlayEvent, sounds[i]._loadFn, false);
           sounds[i]._node.removeEventListener('ended', sounds[i]._endFn, false);
+          sounds[i]._node.removeEventListener('pause', sounds[i]._pauseFn, false);
 
           // Release the Audio object back to the pool.
           Howler._releaseHtml5Audio(sounds[i]._node);
@@ -2269,6 +2270,11 @@
         self._endFn = self._endListener.bind(self);
         self._node.addEventListener('ended', self._endFn, false);
 
+        // Listen for the 'pause' event so pauses that bypass Howler (for
+        // example the system pausing playback on iOS) are still reported.
+        self._pauseFn = self._pauseListener.bind(self);
+        self._node.addEventListener('pause', self._pauseFn, false);
+
         // Setup the new audio node.
         self._node.src = parent._src;
         self._node.preload = parent._preload === true ? 'auto' : parent._preload;
@@ -2342,6 +2348,26 @@
 
       // Clear the event listener.
       self._node.removeEventListener(Howler._canPlayEvent, self._loadFn, false);
+    },
+
+    /**
+     * HTML5 Audio pause listener callback.
+     */
+    _pauseListener: function() {
+      var self = this;
+      var parent = self._parent;
+
+      // Pauses initiated through Howler set _paused before pausing the
+      // node and emit the event themselves, so only handle pauses that
+      // happened outside of Howler while the sound was playing.
+      if (!self._paused && !self._ended) {
+        self._seek = parent.seek(self._id);
+        self._rateSeek = 0;
+        self._paused = true;
+        parent._clearTimer(self._id);
+        parent._stopFade(self._id);
+        parent._emit('pause', self._id);
+      }
     },
 
     /**
