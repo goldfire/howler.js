@@ -325,8 +325,8 @@
       // then check if the audio actually played to determine if
       // audio has now been unlocked on iOS, Android, etc.
       var unlock = function(e) {
-        // Browsers refuse to start audio (and Chrome logs a warning) until an event counts as user activation.
-        // The listeners stay attached, so a later event will still unlock the audio.
+        // Browsers refuse to start audio (and Chrome logs a warning) until an appopriate event
+        // that it counts as user activation has fired. 
         if (self._navigator && self._navigator.userActivation && !self._navigator.userActivation.hasBeenActive) {
           return;
         }
